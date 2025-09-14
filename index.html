@@ -279,23 +279,6 @@
             border: none;
         }
 
-        .progress-bar {
-            width: 100%;
-            height: 6px;
-            background: rgba(30, 64, 175, 0.3);
-            border-radius: 3px;
-            overflow: hidden;
-            margin: 1rem 0;
-        }
-
-        .progress-fill {
-            height: 100%;
-            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
-            border-radius: 3px;
-            width: 0%;
-            transition: width 0.3s ease;
-        }
-
         .footer {
             text-align: center;
             color: #6b7280;
@@ -320,10 +303,6 @@
             }
 
             .form-row {
-                grid-template-columns: 1fr;
-            }
-
-            .checkbox-list {
                 grid-template-columns: 1fr;
             }
         }
@@ -361,35 +340,13 @@
             <div id="previewContainer" class="hidden">
                 <div id="masterPreview"></div>
                 <div id="dhis2Preview"></div>
-                <button id="proceedToGroupBtn" class="btn btn-primary">Proceed to Grouping (Optional)</button>
+                <button id="proceedToRenameBtn" class="btn btn-primary">Proceed to Renaming (Optional)</button>
             </div>
         </div>
 
-        <!-- Step 2: Optional Grouping -->
+        <!-- Step 2: Column Renaming -->
         <div id="step2" class="section hidden">
-            <h3>Step 2: Group Columns (Optional)</h3>
-            <p>Group related columns together before renaming. This step is optional.</p>
-            
-            <div class="form-row">
-                <div>
-                    <h4 style="color: #93c5fd; margin-bottom: 1rem;">Master HF List Columns</h4>
-                    <div id="masterRenaming"></div>
-                </div>
-                <div>
-                    <h4 style="color: #93c5fd; margin-bottom: 1rem;">DHIS2 HF List Columns</h4>
-                    <div id="dhis2Renaming"></div>
-                </div>
-            </div>
-
-            <div style="text-align: center; margin-top: 2rem;">
-                <button id="proceedToRenameBtn" class="btn btn-primary">Proceed to Renaming</button>
-                <button id="skipGroupingBtn" class="btn btn-secondary">Skip Grouping</button>
-            </div>
-        </div>
-
-        <!-- Step 3: Column Renaming -->
-        <div id="step3" class="section hidden">
-            <h3>Step 3: Rename Columns (Optional)</h3>
+            <h3>Step 2: Rename Columns (Optional)</h3>
             <p>Rename columns to standardize names across datasets</p>
             
             <div class="form-row">
@@ -409,9 +366,9 @@
             </div>
         </div>
 
-        <!-- Step 4: Column Selection and Matching -->
-        <div id="step4" class="section hidden">
-            <h3>Step 4: Select Columns for Matching</h3>
+        <!-- Step 3: Column Selection and Matching -->
+        <div id="step3" class="section hidden">
+            <h3>Step 3: Select Columns for Matching</h3>
             
             <div class="form-row">
                 <div class="form-group">
@@ -438,9 +395,9 @@
             </div>
         </div>
 
-        <!-- Step 5: Results -->
-        <div id="step5" class="section hidden">
-            <h3>Step 5: Matching Results</h3>
+        <!-- Step 4: Results -->
+        <div id="step4" class="section hidden">
+            <h3>Step 4: Matching Results</h3>
             <div id="resultsContainer"></div>
             <div style="text-align: center; margin-top: 2rem;">
                 <button id="downloadResultsBtn" class="btn btn-success">Download Results</button>
@@ -458,7 +415,6 @@
         let masterData = null;
         let dhis2Data = null;
         let currentStep = 1;
-        let groups = { master: {}, dhis2: {} };
         let matchingResults = null;
 
         // Initialize
@@ -469,11 +425,9 @@
         function bindEventListeners() {
             document.getElementById('masterFileInput').addEventListener('change', handleFileUpload);
             document.getElementById('dhis2FileInput').addEventListener('change', handleFileUpload);
-            document.getElementById('proceedToGroupBtn').addEventListener('click', () => showStep(2));
-            document.getElementById('proceedToRenameBtn').addEventListener('click', () => showStep(3));
-            document.getElementById('skipGroupingBtn').addEventListener('click', () => showStep(3));
+            document.getElementById('proceedToRenameBtn').addEventListener('click', () => showStep(2));
             document.getElementById('applyRenamingBtn').addEventListener('click', applyRenaming);
-            document.getElementById('skipRenamingBtn').addEventListener('click', () => showStep(4));
+            document.getElementById('skipRenamingBtn').addEventListener('click', () => showStep(3));
             document.getElementById('performMatchingBtn').addEventListener('click', performMatching);
             document.getElementById('downloadResultsBtn').addEventListener('click', downloadResults);
             document.getElementById('startOverBtn').addEventListener('click', startOver);
@@ -502,7 +456,7 @@
 
         function showStep(stepNumber) {
             // Hide all steps
-            for (let i = 1; i <= 5; i++) {
+            for (let i = 1; i <= 4; i++) {
                 const step = document.getElementById(`step${i}`);
                 if (step) step.classList.add('hidden');
             }
@@ -521,8 +475,6 @@
             
             if (!file) return;
 
-            console.log(`Processing ${isMaster ? 'Master' : 'DHIS2'} file:`, file.name, file.size, file.type);
-
             const fileName = file.name;
             const fileExtension = fileName.split('.').pop().toLowerCase();
 
@@ -531,19 +483,6 @@
                     header: true,
                     skipEmptyLines: true,
                     complete: function(results) {
-                        console.log(`${isMaster ? 'Master' : 'DHIS2'} CSV parsed:`, results);
-                        
-                        if (results.errors && results.errors.length > 0) {
-                            console.error('CSV parsing errors:', results.errors);
-                            showAlert(`CSV parsing errors: ${results.errors.map(e => e.message).join(', ')}`, 'error');
-                            return;
-                        }
-                        
-                        if (!results.data || results.data.length === 0) {
-                            showAlert('File appears to be empty or has no valid data rows.', 'error');
-                            return;
-                        }
-
                         if (isMaster) {
                             masterData = results.data;
                             showPreview('master', masterData, fileName);
@@ -554,7 +493,6 @@
                         checkIfReadyToProceed();
                     },
                     error: function(error) {
-                        console.error('Papa Parse error:', error);
                         showAlert('Error reading CSV file: ' + error.message, 'error');
                     }
                 });
@@ -562,26 +500,10 @@
                 const reader = new FileReader();
                 reader.onload = function(e) {
                     try {
-                        console.log(`Reading ${isMaster ? 'Master' : 'DHIS2'} Excel file...`);
                         const data = new Uint8Array(e.target.result);
                         const workbook = XLSX.read(data, {type: 'array'});
-                        
-                        console.log('Workbook sheets:', workbook.SheetNames);
-                        
-                        if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
-                            showAlert('Excel file has no sheets or is corrupted.', 'error');
-                            return;
-                        }
-                        
                         const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
                         const jsonData = XLSX.utils.sheet_to_json(firstSheet);
-                        
-                        console.log(`${isMaster ? 'Master' : 'DHIS2'} Excel data:`, jsonData);
-                        
-                        if (!jsonData || jsonData.length === 0) {
-                            showAlert('Excel file appears to be empty or has no valid data rows.', 'error');
-                            return;
-                        }
                         
                         if (isMaster) {
                             masterData = jsonData;
@@ -592,17 +514,12 @@
                         }
                         checkIfReadyToProceed();
                     } catch (error) {
-                        console.error('Excel processing error:', error);
-                        showAlert('Error reading Excel file: ' + error.message + '. Please check if the file is corrupted or in a different format.', 'error');
+                        showAlert('Error reading Excel file: ' + error.message, 'error');
                     }
-                };
-                reader.onerror = function(error) {
-                    console.error('FileReader error:', error);
-                    showAlert('Error reading file. Please try again.', 'error');
                 };
                 reader.readAsArrayBuffer(file);
             } else {
-                showAlert('Unsupported file type. Please upload CSV or Excel files (.csv, .xlsx, .xls).', 'error');
+                showAlert('Unsupported file type. Please upload CSV or Excel files.', 'error');
             }
         }
 
@@ -641,81 +558,9 @@
             if (masterData && dhis2Data) {
                 document.getElementById('previewContainer').classList.remove('hidden');
                 showAlert('Files uploaded successfully!', 'success');
-                setupGrouping();
                 setupRenaming();
                 setupColumnSelection();
             }
-        }
-
-        function setupGrouping() {
-            setupGroupingForDataset('master', masterData);
-            setupGroupingForDataset('dhis2', dhis2Data);
-        }
-
-        function setupGroupingForDataset(type, data) {
-            const container = document.getElementById(`${type}Grouping`);
-            const columns = Object.keys(data[0]);
-            
-            let html = '<div class="form-group">';
-            html += '<label>Create groups by selecting related columns:</label>';
-            html += '<div class="checkbox-list">';
-            
-            columns.forEach(col => {
-                html += `
-                    <div class="checkbox-item">
-                        <input type="checkbox" id="${type}_group_${col}" value="${col}">
-                        <label for="${type}_group_${col}">${col}</label>
-                    </div>
-                `;
-            });
-            
-            html += '</div>';
-            html += `<button type="button" class="btn btn-secondary" onclick="createGroup('${type}')">Create Group from Selected</button>`;
-            html += `<div id="${type}Groups"></div>`;
-            html += '</div>';
-            
-            container.innerHTML = html;
-        }
-
-        function createGroup(type) {
-            const checkboxes = document.querySelectorAll(`#${type}Grouping input[type="checkbox"]:checked`);
-            if (checkboxes.length === 0) {
-                showAlert('Please select columns to group', 'error');
-                return;
-            }
-            
-            const groupName = prompt('Enter group name:');
-            if (!groupName) return;
-            
-            const columns = Array.from(checkboxes).map(cb => cb.value);
-            groups[type][groupName] = columns;
-            
-            // Uncheck selected checkboxes
-            checkboxes.forEach(cb => cb.checked = false);
-            
-            displayGroups(type);
-        }
-
-        function displayGroups(type) {
-            const container = document.getElementById(`${type}Groups`);
-            let html = '';
-            
-            Object.entries(groups[type]).forEach(([groupName, columns]) => {
-                html += `
-                    <div class="group-item">
-                        <h4>${groupName}</h4>
-                        <p>Columns: ${columns.join(', ')}</p>
-                        <button type="button" class="btn btn-secondary" onclick="removeGroup('${type}', '${groupName}')">Remove Group</button>
-                    </div>
-                `;
-            });
-            
-            container.innerHTML = html;
-        }
-
-        function removeGroup(type, groupName) {
-            delete groups[type][groupName];
-            displayGroups(type);
         }
 
         function setupRenaming() {
@@ -773,7 +618,7 @@
             });
             
             setupColumnSelection();
-            showStep(4);
+            showStep(3);
             showAlert('Column renaming applied successfully!', 'success');
         }
 
@@ -819,7 +664,7 @@
                 try {
                     matchingResults = calculateMatch(masterData, dhis2Data, masterColumn, dhis2Column, threshold);
                     displayResults();
-                    showStep(5);
+                    showStep(4);
                     showAlert('Matching completed successfully!', 'success');
                 } catch (error) {
                     showAlert('Error during matching: ' + error.message, 'error');
@@ -1022,7 +867,6 @@
             masterData = null;
             dhis2Data = null;
             matchingResults = null;
-            groups = { master: {}, dhis2: {} };
             
             // Reset file inputs
             document.getElementById('masterFileInput').value = '';
