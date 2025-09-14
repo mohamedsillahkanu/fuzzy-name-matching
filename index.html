@@ -1,0 +1,1041 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Health Facility Name Matching Tool</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            line-height: 1.6;
+            color: #e1effe;
+            background: linear-gradient(135deg, #0a0e1a 0%, #0f1629 25%, #1a237e 75%, #1565c0 100%);
+            min-height: 100vh;
+        }
+
+        .main-header {
+            text-align: center;
+            padding: 3rem 0;
+            background: linear-gradient(135deg, #0d1b2a 0%, #1b263b 25%, #1e3a8a 75%, #2563eb 100%);
+            color: white;
+            margin-bottom: 2rem;
+            border-radius: 0 0 1rem 1rem;
+            box-shadow: 0 8px 32px rgba(37, 99, 235, 0.3);
+            border-bottom: 1px solid rgba(59, 130, 246, 0.2);
+        }
+
+        .main-header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.6);
+        }
+
+        .main-header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 1rem;
+        }
+
+        .section {
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.95) 0%, rgba(30, 41, 59, 0.95) 100%);
+            backdrop-filter: blur(15px);
+            padding: 2rem;
+            border-radius: 15px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+            margin: 2rem 0;
+            border: 1px solid rgba(37, 99, 235, 0.2);
+        }
+
+        .section h3 {
+            color: #93c5fd;
+            margin-bottom: 1rem;
+            font-size: 1.5rem;
+        }
+
+        .section p {
+            color: #9ca3af;
+            margin-bottom: 1rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            color: #93c5fd;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid rgba(30, 64, 175, 0.3);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: rgba(15, 23, 42, 0.9);
+            color: #e1effe;
+            transition: border-color 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #2563eb;
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+        }
+
+        select.form-control {
+            cursor: pointer;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            margin: 1rem 1rem 1rem 0;
+        }
+
+        .file-input {
+            display: inline-block;
+            padding: 15px 30px;
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+            color: white;
+            border-radius: 30px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(29, 78, 216, 0.4);
+        }
+
+        .file-input:hover {
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+            transform: translateY(-3px);
+            box-shadow: 0 8px 25px rgba(29, 78, 216, 0.6);
+        }
+
+        .file-input input[type="file"] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin: 0.5rem 0.5rem 0.5rem 0;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(29, 78, 216, 0.4);
+        }
+
+        .btn-primary:hover {
+            background: linear-gradient(135deg, #1e40af 0%, #1e3a8a 100%);
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(29, 78, 216, 0.6);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(5, 150, 105, 0.4);
+        }
+
+        .btn-success:hover {
+            background: linear-gradient(135deg, #047857 0%, #065f46 100%);
+            transform: translateY(-2px);
+        }
+
+        .btn-secondary {
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+            color: white;
+            box-shadow: 0 4px 15px rgba(107, 114, 128, 0.4);
+        }
+
+        .btn-secondary:hover {
+            background: linear-gradient(135deg, #4b5563 0%, #374151 100%);
+            transform: translateY(-2px);
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        .alert {
+            padding: 1rem;
+            border-radius: 10px;
+            margin: 1rem 0;
+            backdrop-filter: blur(15px);
+        }
+
+        .alert-success {
+            background: linear-gradient(135deg, rgba(5, 150, 105, 0.2) 0%, rgba(4, 120, 87, 0.2) 100%);
+            border-left: 4px solid #059669;
+            color: #6ee7b7;
+        }
+
+        .alert-error {
+            background: linear-gradient(135deg, rgba(220, 38, 38, 0.2) 0%, rgba(185, 28, 28, 0.2) 100%);
+            border-left: 4px solid #dc2626;
+            color: #fca5a5;
+        }
+
+        .alert-info {
+            background: linear-gradient(135deg, rgba(14, 165, 233, 0.2) 0%, rgba(2, 132, 199, 0.2) 100%);
+            border-left: 4px solid #0ea5e9;
+            color: #7dd3fc;
+        }
+
+        .table-container {
+            overflow-x: auto;
+            margin: 1rem 0;
+            border-radius: 10px;
+            background: rgba(15, 23, 42, 0.8);
+        }
+
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .table th,
+        .table td {
+            padding: 0.75rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(37, 99, 235, 0.2);
+        }
+
+        .table th {
+            background: rgba(30, 58, 138, 0.5);
+            color: #93c5fd;
+            font-weight: 600;
+        }
+
+        .table td {
+            color: #e1effe;
+        }
+
+        .table tbody tr:hover {
+            background: rgba(37, 99, 235, 0.1);
+        }
+
+        .slider-container {
+            margin: 1rem 0;
+        }
+
+        .slider {
+            width: 100%;
+            height: 6px;
+            border-radius: 5px;
+            background: rgba(30, 64, 175, 0.3);
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+        }
+
+        .slider::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #2563eb;
+            cursor: pointer;
+            border: none;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: rgba(30, 64, 175, 0.3);
+            border-radius: 3px;
+            overflow: hidden;
+            margin: 1rem 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+            border-radius: 3px;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .footer {
+            text-align: center;
+            color: #6b7280;
+            padding: 2rem;
+            margin-top: 3rem;
+            border-top: 1px solid rgba(37, 99, 235, 0.2);
+            background: linear-gradient(135deg, rgba(15, 23, 42, 0.8) 0%, rgba(30, 41, 59, 0.8) 100%);
+            backdrop-filter: blur(10px);
+        }
+
+        @media (max-width: 768px) {
+            .main-header h1 {
+                font-size: 2rem;
+            }
+
+            .container {
+                padding: 0 10px;
+            }
+
+            .section {
+                padding: 1rem;
+            }
+
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+
+            .checkbox-list {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="main-header">
+        <h1>HEALTH FACILITY MATCHER</h1>
+        <p>Match health facility names between different datasets using fuzzy matching</p>
+    </div>
+
+    <div class="container">
+        <!-- Alert Container -->
+        <div id="alertContainer"></div>
+
+        <!-- Step 1: File Upload -->
+        <div id="step1" class="section">
+            <h3>Step 1: Upload Files</h3>
+            <p>Upload your Master Health Facility List and DHIS2 Health Facility List</p>
+            
+            <div class="file-input-wrapper">
+                <label class="file-input">
+                    Upload Master HF List (CSV/Excel)
+                    <input type="file" id="masterFileInput" accept=".csv,.xlsx,.xls">
+                </label>
+            </div>
+
+            <div class="file-input-wrapper">
+                <label class="file-input">
+                    Upload DHIS2 HF List (CSV/Excel)
+                    <input type="file" id="dhis2FileInput" accept=".csv,.xlsx,.xls">
+                </label>
+            </div>
+
+            <div id="previewContainer" class="hidden">
+                <div id="masterPreview"></div>
+                <div id="dhis2Preview"></div>
+                <button id="proceedToGroupBtn" class="btn btn-primary">Proceed to Grouping (Optional)</button>
+            </div>
+        </div>
+
+        <!-- Step 2: Optional Grouping -->
+        <div id="step2" class="section hidden">
+            <h3>Step 2: Group Columns (Optional)</h3>
+            <p>Group related columns together before renaming. This step is optional.</p>
+            
+            <div class="form-row">
+                <div>
+                    <h4 style="color: #93c5fd; margin-bottom: 1rem;">Master HF List Columns</h4>
+                    <div id="masterRenaming"></div>
+                </div>
+                <div>
+                    <h4 style="color: #93c5fd; margin-bottom: 1rem;">DHIS2 HF List Columns</h4>
+                    <div id="dhis2Renaming"></div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <button id="proceedToRenameBtn" class="btn btn-primary">Proceed to Renaming</button>
+                <button id="skipGroupingBtn" class="btn btn-secondary">Skip Grouping</button>
+            </div>
+        </div>
+
+        <!-- Step 3: Column Renaming -->
+        <div id="step3" class="section hidden">
+            <h3>Step 3: Rename Columns (Optional)</h3>
+            <p>Rename columns to standardize names across datasets</p>
+            
+            <div class="form-row">
+                <div>
+                    <h4 style="color: #93c5fd; margin-bottom: 1rem;">Master HF List Columns</h4>
+                    <div id="masterRenaming"></div>
+                </div>
+                <div>
+                    <h4 style="color: #93c5fd; margin-bottom: 1rem;">DHIS2 HF List Columns</h4>
+                    <div id="dhis2Renaming"></div>
+                </div>
+            </div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <button id="applyRenamingBtn" class="btn btn-primary">Apply Changes and Continue</button>
+                <button id="skipRenamingBtn" class="btn btn-secondary">Skip Renaming</button>
+            </div>
+        </div>
+
+        <!-- Step 4: Column Selection and Matching -->
+        <div id="step4" class="section hidden">
+            <h3>Step 4: Select Columns for Matching</h3>
+            
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="masterColumn">Select HF Name column in Master HF List:</label>
+                    <select id="masterColumn" class="form-control">
+                        <option value="">Choose a column...</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="dhis2Column">Select HF Name column in DHIS2 HF List:</label>
+                    <select id="dhis2Column" class="form-control">
+                        <option value="">Choose a column...</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="threshold">Set Match Threshold: <span id="thresholdValue">70</span>%</label>
+                <input type="range" id="threshold" class="slider" min="0" max="100" value="70">
+            </div>
+
+            <div style="text-align: center; margin-top: 2rem;">
+                <button id="performMatchingBtn" class="btn btn-success">Perform Matching</button>
+            </div>
+        </div>
+
+        <!-- Step 5: Results -->
+        <div id="step5" class="section hidden">
+            <h3>Step 5: Matching Results</h3>
+            <div id="resultsContainer"></div>
+            <div style="text-align: center; margin-top: 2rem;">
+                <button id="downloadResultsBtn" class="btn btn-success">Download Results</button>
+                <button id="startOverBtn" class="btn btn-secondary">Start Over</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="footer">
+        <p>Health Facility Name Matching Tool | Powered by Fuzzy String Matching</p>
+    </div>
+
+    <script>
+        // Global variables
+        let masterData = null;
+        let dhis2Data = null;
+        let currentStep = 1;
+        let groups = { master: {}, dhis2: {} };
+        let matchingResults = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            bindEventListeners();
+        });
+
+        function bindEventListeners() {
+            document.getElementById('masterFileInput').addEventListener('change', handleFileUpload);
+            document.getElementById('dhis2FileInput').addEventListener('change', handleFileUpload);
+            document.getElementById('proceedToGroupBtn').addEventListener('click', () => showStep(2));
+            document.getElementById('proceedToRenameBtn').addEventListener('click', () => showStep(3));
+            document.getElementById('skipGroupingBtn').addEventListener('click', () => showStep(3));
+            document.getElementById('applyRenamingBtn').addEventListener('click', applyRenaming);
+            document.getElementById('skipRenamingBtn').addEventListener('click', () => showStep(4));
+            document.getElementById('performMatchingBtn').addEventListener('click', performMatching);
+            document.getElementById('downloadResultsBtn').addEventListener('click', downloadResults);
+            document.getElementById('startOverBtn').addEventListener('click', startOver);
+            document.getElementById('threshold').addEventListener('input', updateThresholdValue);
+        }
+
+        function updateThresholdValue() {
+            const threshold = document.getElementById('threshold').value;
+            document.getElementById('thresholdValue').textContent = threshold;
+        }
+
+        function showAlert(message, type = 'info') {
+            const alertContainer = document.getElementById('alertContainer');
+            const alertDiv = document.createElement('div');
+            alertDiv.className = `alert alert-${type}`;
+            alertDiv.textContent = message;
+            
+            alertContainer.appendChild(alertDiv);
+            
+            setTimeout(() => {
+                if (alertDiv.parentNode) {
+                    alertDiv.parentNode.removeChild(alertDiv);
+                }
+            }, 5000);
+        }
+
+        function showStep(stepNumber) {
+            // Hide all steps
+            for (let i = 1; i <= 5; i++) {
+                const step = document.getElementById(`step${i}`);
+                if (step) step.classList.add('hidden');
+            }
+            
+            // Show current step
+            const currentStepEl = document.getElementById(`step${stepNumber}`);
+            if (currentStepEl) {
+                currentStepEl.classList.remove('hidden');
+                currentStep = stepNumber;
+            }
+        }
+
+        function handleFileUpload(event) {
+            const file = event.target.files[0];
+            const isMaster = event.target.id === 'masterFileInput';
+            
+            if (!file) return;
+
+            console.log(`Processing ${isMaster ? 'Master' : 'DHIS2'} file:`, file.name, file.size, file.type);
+
+            const fileName = file.name;
+            const fileExtension = fileName.split('.').pop().toLowerCase();
+
+            if (fileExtension === 'csv') {
+                Papa.parse(file, {
+                    header: true,
+                    skipEmptyLines: true,
+                    complete: function(results) {
+                        console.log(`${isMaster ? 'Master' : 'DHIS2'} CSV parsed:`, results);
+                        
+                        if (results.errors && results.errors.length > 0) {
+                            console.error('CSV parsing errors:', results.errors);
+                            showAlert(`CSV parsing errors: ${results.errors.map(e => e.message).join(', ')}`, 'error');
+                            return;
+                        }
+                        
+                        if (!results.data || results.data.length === 0) {
+                            showAlert('File appears to be empty or has no valid data rows.', 'error');
+                            return;
+                        }
+
+                        if (isMaster) {
+                            masterData = results.data;
+                            showPreview('master', masterData, fileName);
+                        } else {
+                            dhis2Data = results.data;
+                            showPreview('dhis2', dhis2Data, fileName);
+                        }
+                        checkIfReadyToProceed();
+                    },
+                    error: function(error) {
+                        console.error('Papa Parse error:', error);
+                        showAlert('Error reading CSV file: ' + error.message, 'error');
+                    }
+                });
+            } else if (['xlsx', 'xls'].includes(fileExtension)) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    try {
+                        console.log(`Reading ${isMaster ? 'Master' : 'DHIS2'} Excel file...`);
+                        const data = new Uint8Array(e.target.result);
+                        const workbook = XLSX.read(data, {type: 'array'});
+                        
+                        console.log('Workbook sheets:', workbook.SheetNames);
+                        
+                        if (!workbook.SheetNames || workbook.SheetNames.length === 0) {
+                            showAlert('Excel file has no sheets or is corrupted.', 'error');
+                            return;
+                        }
+                        
+                        const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
+                        const jsonData = XLSX.utils.sheet_to_json(firstSheet);
+                        
+                        console.log(`${isMaster ? 'Master' : 'DHIS2'} Excel data:`, jsonData);
+                        
+                        if (!jsonData || jsonData.length === 0) {
+                            showAlert('Excel file appears to be empty or has no valid data rows.', 'error');
+                            return;
+                        }
+                        
+                        if (isMaster) {
+                            masterData = jsonData;
+                            showPreview('master', masterData, fileName);
+                        } else {
+                            dhis2Data = jsonData;
+                            showPreview('dhis2', dhis2Data, fileName);
+                        }
+                        checkIfReadyToProceed();
+                    } catch (error) {
+                        console.error('Excel processing error:', error);
+                        showAlert('Error reading Excel file: ' + error.message + '. Please check if the file is corrupted or in a different format.', 'error');
+                    }
+                };
+                reader.onerror = function(error) {
+                    console.error('FileReader error:', error);
+                    showAlert('Error reading file. Please try again.', 'error');
+                };
+                reader.readAsArrayBuffer(file);
+            } else {
+                showAlert('Unsupported file type. Please upload CSV or Excel files (.csv, .xlsx, .xls).', 'error');
+            }
+        }
+
+        function showPreview(type, data, fileName) {
+            const container = document.getElementById(`${type}Preview`);
+            const title = type === 'master' ? 'Master HF List' : 'DHIS2 HF List';
+            
+            let html = `<h4 style="color: #93c5fd; margin: 1rem 0;">${title} Preview (${fileName})</h4>`;
+            html += '<div class="table-container"><table class="table">';
+            
+            // Header
+            if (data.length > 0) {
+                html += '<thead><tr>';
+                Object.keys(data[0]).forEach(col => {
+                    html += `<th>${col}</th>`;
+                });
+                html += '</tr></thead>';
+                
+                // Body (first 5 rows)
+                html += '<tbody>';
+                data.slice(0, 5).forEach(row => {
+                    html += '<tr>';
+                    Object.values(row).forEach(value => {
+                        html += `<td>${value || ''}</td>`;
+                    });
+                    html += '</tr>';
+                });
+                html += '</tbody>';
+            }
+            
+            html += '</table></div>';
+            container.innerHTML = html;
+        }
+
+        function checkIfReadyToProceed() {
+            if (masterData && dhis2Data) {
+                document.getElementById('previewContainer').classList.remove('hidden');
+                showAlert('Files uploaded successfully!', 'success');
+                setupGrouping();
+                setupRenaming();
+                setupColumnSelection();
+            }
+        }
+
+        function setupGrouping() {
+            setupGroupingForDataset('master', masterData);
+            setupGroupingForDataset('dhis2', dhis2Data);
+        }
+
+        function setupGroupingForDataset(type, data) {
+            const container = document.getElementById(`${type}Grouping`);
+            const columns = Object.keys(data[0]);
+            
+            let html = '<div class="form-group">';
+            html += '<label>Create groups by selecting related columns:</label>';
+            html += '<div class="checkbox-list">';
+            
+            columns.forEach(col => {
+                html += `
+                    <div class="checkbox-item">
+                        <input type="checkbox" id="${type}_group_${col}" value="${col}">
+                        <label for="${type}_group_${col}">${col}</label>
+                    </div>
+                `;
+            });
+            
+            html += '</div>';
+            html += `<button type="button" class="btn btn-secondary" onclick="createGroup('${type}')">Create Group from Selected</button>`;
+            html += `<div id="${type}Groups"></div>`;
+            html += '</div>';
+            
+            container.innerHTML = html;
+        }
+
+        function createGroup(type) {
+            const checkboxes = document.querySelectorAll(`#${type}Grouping input[type="checkbox"]:checked`);
+            if (checkboxes.length === 0) {
+                showAlert('Please select columns to group', 'error');
+                return;
+            }
+            
+            const groupName = prompt('Enter group name:');
+            if (!groupName) return;
+            
+            const columns = Array.from(checkboxes).map(cb => cb.value);
+            groups[type][groupName] = columns;
+            
+            // Uncheck selected checkboxes
+            checkboxes.forEach(cb => cb.checked = false);
+            
+            displayGroups(type);
+        }
+
+        function displayGroups(type) {
+            const container = document.getElementById(`${type}Groups`);
+            let html = '';
+            
+            Object.entries(groups[type]).forEach(([groupName, columns]) => {
+                html += `
+                    <div class="group-item">
+                        <h4>${groupName}</h4>
+                        <p>Columns: ${columns.join(', ')}</p>
+                        <button type="button" class="btn btn-secondary" onclick="removeGroup('${type}', '${groupName}')">Remove Group</button>
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        function removeGroup(type, groupName) {
+            delete groups[type][groupName];
+            displayGroups(type);
+        }
+
+        function setupRenaming() {
+            setupRenamingForDataset('master', masterData);
+            setupRenamingForDataset('dhis2', dhis2Data);
+        }
+
+        function setupRenamingForDataset(type, data) {
+            const container = document.getElementById(`${type}Renaming`);
+            const columns = Object.keys(data[0]);
+            
+            let html = '';
+            columns.forEach(col => {
+                html += `
+                    <div class="form-group">
+                        <label>Rename '${col}' to:</label>
+                        <input type="text" class="form-control ${type}-rename" data-original="${col}" value="${col}">
+                    </div>
+                `;
+            });
+            
+            container.innerHTML = html;
+        }
+
+        function applyRenaming() {
+            // Apply renaming to master data
+            const masterRenames = document.querySelectorAll('.master-rename');
+            const masterColumnMap = {};
+            masterRenames.forEach(input => {
+                masterColumnMap[input.dataset.original] = input.value;
+            });
+            
+            // Apply renaming to dhis2 data
+            const dhis2Renames = document.querySelectorAll('.dhis2-rename');
+            const dhis2ColumnMap = {};
+            dhis2Renames.forEach(input => {
+                dhis2ColumnMap[input.dataset.original] = input.value;
+            });
+            
+            // Rename columns in data
+            masterData = masterData.map(row => {
+                const newRow = {};
+                Object.entries(row).forEach(([key, value]) => {
+                    newRow[masterColumnMap[key] || key] = value;
+                });
+                return newRow;
+            });
+            
+            dhis2Data = dhis2Data.map(row => {
+                const newRow = {};
+                Object.entries(row).forEach(([key, value]) => {
+                    newRow[dhis2ColumnMap[key] || key] = value;
+                });
+                return newRow;
+            });
+            
+            setupColumnSelection();
+            showStep(4);
+            showAlert('Column renaming applied successfully!', 'success');
+        }
+
+        function setupColumnSelection() {
+            const masterSelect = document.getElementById('masterColumn');
+            const dhis2Select = document.getElementById('dhis2Column');
+            
+            // Clear existing options
+            masterSelect.innerHTML = '<option value="">Choose a column...</option>';
+            dhis2Select.innerHTML = '<option value="">Choose a column...</option>';
+            
+            // Add master columns
+            Object.keys(masterData[0]).forEach(col => {
+                const option = document.createElement('option');
+                option.value = col;
+                option.textContent = col;
+                masterSelect.appendChild(option);
+            });
+            
+            // Add dhis2 columns
+            Object.keys(dhis2Data[0]).forEach(col => {
+                const option = document.createElement('option');
+                option.value = col;
+                option.textContent = col;
+                dhis2Select.appendChild(option);
+            });
+        }
+
+        function performMatching() {
+            const masterColumn = document.getElementById('masterColumn').value;
+            const dhis2Column = document.getElementById('dhis2Column').value;
+            const threshold = parseInt(document.getElementById('threshold').value);
+            
+            if (!masterColumn || !dhis2Column) {
+                showAlert('Please select columns for both datasets', 'error');
+                return;
+            }
+            
+            // Show progress and perform matching
+            showAlert('Performing matching...', 'info');
+            
+            setTimeout(() => {
+                try {
+                    matchingResults = calculateMatch(masterData, dhis2Data, masterColumn, dhis2Column, threshold);
+                    displayResults();
+                    showStep(5);
+                    showAlert('Matching completed successfully!', 'success');
+                } catch (error) {
+                    showAlert('Error during matching: ' + error.message, 'error');
+                }
+            }, 100);
+        }
+
+        function calculateMatch(masterData, dhis2Data, masterColumn, dhis2Column, threshold) {
+            // Simple implementation - in real scenario you'd want a proper fuzzy matching library
+            const results = [];
+            
+            // Create lookup for dhis2 data
+            const dhis2Lookup = {};
+            dhis2Data.forEach(row => {
+                dhis2Lookup[row[dhis2Column]] = row;
+            });
+            
+            // Process master data
+            masterData.forEach(masterRow => {
+                const masterValue = String(masterRow[masterColumn] || '').toLowerCase();
+                let bestMatch = null;
+                let bestScore = 0;
+                
+                // Find best match in dhis2 data
+                dhis2Data.forEach(dhis2Row => {
+                    const dhis2Value = String(dhis2Row[dhis2Column] || '').toLowerCase();
+                    const score = calculateSimilarity(masterValue, dhis2Value) * 100;
+                    
+                    if (score > bestScore) {
+                        bestScore = score;
+                        bestMatch = dhis2Row;
+                    }
+                });
+                
+                // Create result row
+                const resultRow = {
+                    HF_Name_in_MFL: masterRow[masterColumn],
+                    HF_Name_in_DHIS2: bestMatch ? bestMatch[dhis2Column] : null,
+                    Match_Score: Math.round(bestScore),
+                    Match_Status: bestScore >= threshold ? 'Match' : 'Unmatch',
+                    New_HF_Name_in_MFL: bestScore >= threshold && bestMatch ? bestMatch[dhis2Column] : masterRow[masterColumn]
+                };
+                
+                // Add other columns with suffixes
+                Object.entries(masterRow).forEach(([key, value]) => {
+                    if (key !== masterColumn) {
+                        resultRow[`${key}_MFL`] = value;
+                    }
+                });
+                
+                if (bestMatch) {
+                    Object.entries(bestMatch).forEach(([key, value]) => {
+                        if (key !== dhis2Column) {
+                            resultRow[`${key}_DHIS2`] = value;
+                        }
+                    });
+                }
+                
+                results.push(resultRow);
+            });
+            
+            return results;
+        }
+
+        function calculateSimilarity(str1, str2) {
+            // Simple Jaro-Winkler approximation
+            if (str1 === str2) return 1;
+            if (!str1 || !str2) return 0;
+            
+            const len1 = str1.length;
+            const len2 = str2.length;
+            
+            if (len1 === 0 || len2 === 0) return 0;
+            
+            const matchWindow = Math.floor(Math.max(len1, len2) / 2) - 1;
+            const str1Matches = new Array(len1).fill(false);
+            const str2Matches = new Array(len2).fill(false);
+            
+            let matches = 0;
+            let transpositions = 0;
+            
+            // Find matches
+            for (let i = 0; i < len1; i++) {
+                const start = Math.max(0, i - matchWindow);
+                const end = Math.min(i + matchWindow + 1, len2);
+                
+                for (let j = start; j < end; j++) {
+                    if (str2Matches[j] || str1[i] !== str2[j]) continue;
+                    str1Matches[i] = true;
+                    str2Matches[j] = true;
+                    matches++;
+                    break;
+                }
+            }
+            
+            if (matches === 0) return 0;
+            
+            // Count transpositions
+            let k = 0;
+            for (let i = 0; i < len1; i++) {
+                if (!str1Matches[i]) continue;
+                while (!str2Matches[k]) k++;
+                if (str1[i] !== str2[k]) transpositions++;
+                k++;
+            }
+            
+            const jaro = (matches / len1 + matches / len2 + (matches - transpositions / 2) / matches) / 3;
+            
+            // Winkler modification
+            let prefix = 0;
+            for (let i = 0; i < Math.min(len1, len2, 4); i++) {
+                if (str1[i] === str2[i]) prefix++;
+                else break;
+            }
+            
+            return jaro + 0.1 * prefix * (1 - jaro);
+        }
+
+        function displayResults() {
+            const container = document.getElementById('resultsContainer');
+            
+            let html = `<div class="alert alert-info">
+                Found ${matchingResults.length} records. 
+                Matches: ${matchingResults.filter(r => r.Match_Status === 'Match').length}, 
+                Unmatched: ${matchingResults.filter(r => r.Match_Status === 'Unmatch').length}
+            </div>`;
+            
+            html += '<div class="table-container"><table class="table">';
+            
+            // Header
+            if (matchingResults.length > 0) {
+                html += '<thead><tr>';
+                Object.keys(matchingResults[0]).forEach(col => {
+                    html += `<th>${col}</th>`;
+                });
+                html += '</tr></thead>';
+                
+                // Body (first 10 rows)
+                html += '<tbody>';
+                matchingResults.slice(0, 10).forEach(row => {
+                    html += '<tr>';
+                    Object.values(row).forEach(value => {
+                        html += `<td>${value || ''}</td>`;
+                    });
+                    html += '</tr>';
+                });
+                html += '</tbody>';
+            }
+            
+            html += '</table></div>';
+            
+            if (matchingResults.length > 10) {
+                html += `<p style="color: #9ca3af; margin-top: 1rem;">Showing first 10 of ${matchingResults.length} results. Download to see all results.</p>`;
+            }
+            
+            container.innerHTML = html;
+        }
+
+        function downloadResults() {
+            if (!matchingResults) {
+                showAlert('No results to download', 'error');
+                return;
+            }
+            
+            const csv = convertToCSV(matchingResults);
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.style.display = 'none';
+            a.href = url;
+            a.download = 'facility_matching_results.csv';
+            document.body.appendChild(a);
+            a.click();
+            window.URL.revokeObjectURL(url);
+            document.body.removeChild(a);
+            
+            showAlert('Results downloaded successfully!', 'success');
+        }
+
+        function convertToCSV(data) {
+            if (!data || data.length === 0) return '';
+            
+            const headers = Object.keys(data[0]);
+            const csvRows = [];
+            
+            csvRows.push(headers.join(','));
+            
+            data.forEach(row => {
+                const values = headers.map(header => {
+                    const escaped = ('' + row[header]).replace(/"/g, '\\"');
+                    return `"${escaped}"`;
+                });
+                csvRows.push(values.join(','));
+            });
+            
+            return csvRows.join('\n');
+        }
+
+        function startOver() {
+            masterData = null;
+            dhis2Data = null;
+            matchingResults = null;
+            groups = { master: {}, dhis2: {} };
+            
+            // Reset file inputs
+            document.getElementById('masterFileInput').value = '';
+            document.getElementById('dhis2FileInput').value = '';
+            
+            // Clear containers
+            document.getElementById('masterPreview').innerHTML = '';
+            document.getElementById('dhis2Preview').innerHTML = '';
+            document.getElementById('previewContainer').classList.add('hidden');
+            
+            showStep(1);
+            showAlert('Application reset. Please upload your files again.', 'info');
+        }
+    </script>
+</body>
+</html>
